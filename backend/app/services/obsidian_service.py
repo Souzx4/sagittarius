@@ -25,14 +25,15 @@ CLUSTER_RULES = {
 }
 
 CLUSTER_ORBIT_LEVELS = {
-    "AI & Agents": 8.0,
-    "Finance": 14.0,
-    "Security": 20.0,
-    "Architecture": 26.0,
-    "Infrastructure": 32.0,
-    "System": 38.0,
-    "General": 44.0,
+    "AI & Agents": 10.0,
+    "Finance": 17.0,
+    "Security": 24.0,
+    "Architecture": 31.0,
+    "Infrastructure": 38.0,
+    "System": 45.0,
+    "General": 52.0,
 }
+
 
 class ObsidianVaultService:
     def __init__(self, default_vault_path: Optional[str] = None):

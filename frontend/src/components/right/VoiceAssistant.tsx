@@ -83,7 +83,7 @@ export const VoiceAssistant: React.FC<VoiceAssistantProps> = ({
     {
       role: 'assistant',
       content:
-        '🌌 **J.A.R.V.I.S. Online.**\n\nÀs suas ordens, senhor. Todos os subsistemas neurais do Sagittarius Cockpit, cofres Obsidian, triagem de e-mails e radar de OKRs estão perfeitamente sincronizados.\n\nComo posso apoiar suas decisões estratégicas hoje?',
+        '🌌 **Jarvis Online.**\n\nÀs suas ordens, senhor. Todos os subsistemas neurais do Sagittarius Cockpit, cofres Obsidian, triagem de e-mails e radar de OKRs estão perfeitamente sincronizados.\n\nComo posso apoiar suas decisões estratégicas hoje?',
       timestamp: 'Agora',
     },
   ]);
@@ -233,9 +233,12 @@ export const VoiceAssistant: React.FC<VoiceAssistantProps> = ({
     setIsSynthesizing(true);
     playJarvisSound('response');
 
+    // Ensure Jarvis is pronounced smoothly as a single word in both neural and browser speech
+    const sanitizedText = text.replace(/\bJ[\.\-\s]*A[\.\-\s]*R[\.\-\s]*V[\.\-\s]*I[\.\-\s]*S\.?\b/gi, 'Jarvis');
+
     try {
-      // 1. Try J.A.R.V.I.S. Neural TTS Service (Edge-TTS backend)
-      const blob = await api.tts(text, ttsVoice);
+      // 1. Try Jarvis Neural TTS Service (Edge-TTS backend)
+      const blob = await api.tts(sanitizedText, ttsVoice);
       if (reqId !== currentTtsRequestId.current) return;
 
       const audioUrl = URL.createObjectURL(blob);
@@ -269,10 +272,10 @@ export const VoiceAssistant: React.FC<VoiceAssistantProps> = ({
     } catch (err) {
       if (reqId !== currentTtsRequestId.current) return;
       setIsSynthesizing(false);
-      console.warn('Backend J.A.R.V.I.S. Neural TTS unavailable, using fallback speech synthesis:', err);
+      console.warn('Backend Jarvis Neural TTS unavailable, using fallback speech synthesis:', err);
       // 2. High-Fidelity Browser Speech Fallback
       if (window.speechSynthesis) {
-        const cleanText = text.replace(/[\*\_#`]/g, '').slice(0, 320);
+        const cleanText = sanitizedText.replace(/[\*\_#`]/g, '').slice(0, 320);
         const utterance = new SpeechSynthesisUtterance(cleanText);
         utterance.lang = 'pt-BR';
         utterance.rate = 1.02;
@@ -324,9 +327,11 @@ export const VoiceAssistant: React.FC<VoiceAssistantProps> = ({
     try {
       const res = await onSendMessage(query, voiceEnabled, geminiModel);
 
+      const cleanReply = res.reply.replace(/\bJ[\.\-\s]*A[\.\-\s]*R[\.\-\s]*V[\.\-\s]*I[\.\-\s]*S\.?\b/gi, 'Jarvis');
+
       const assistantMsg: ChatMessage = {
         role: 'assistant',
-        content: res.reply,
+        content: cleanReply,
         timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
         active_skills: res.active_skills,
         tool_outputs: res.tool_outputs,
@@ -335,8 +340,9 @@ export const VoiceAssistant: React.FC<VoiceAssistantProps> = ({
       setMessages((prev) => [...prev, assistantMsg]);
 
       if (voiceEnabled && res.reply) {
-        speakText(res.audio_text || res.reply);
+        speakText(res.audio_text || cleanReply);
       }
+
     } catch (err: any) {
       setMessages((prev) => [
         ...prev,
@@ -362,7 +368,7 @@ export const VoiceAssistant: React.FC<VoiceAssistantProps> = ({
           <div>
             <div className="flex items-center gap-1.5">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-100">
-                J.A.R.V.I.S. Core
+                Jarvis Core
               </h3>
               <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-cyan-950 text-cyan-300 border border-cyan-800">
                 Stark HUD
@@ -370,7 +376,7 @@ export const VoiceAssistant: React.FC<VoiceAssistantProps> = ({
             </div>
             <p className="text-[10px] text-slate-400 font-mono flex items-center gap-1">
               <span>Voz Neural</span>
-              {isSynthesizing && <span className="text-cyan-400 animate-pulse font-bold">• Sintetizando J.A.R.V.I.S...</span>}
+              {isSynthesizing && <span className="text-cyan-400 animate-pulse font-bold">• Sintetizando Jarvis...</span>}
               {isSpeaking && <span className="text-purple-400 animate-pulse font-bold">• Falando</span>}
             </p>
           </div>
@@ -393,8 +399,8 @@ export const VoiceAssistant: React.FC<VoiceAssistantProps> = ({
               ))
             ) : (
               <>
-                <option value="pt-BR-AntonioNeural" className="bg-slate-900 text-cyan-300">🎙️ J.A.R.V.I.S. (BR)</option>
-                <option value="en-GB-RyanNeural" className="bg-slate-900 text-cyan-300">🇬🇧 J.A.R.V.I.S. (UK)</option>
+                <option value="pt-BR-AntonioNeural" className="bg-slate-900 text-cyan-300">🎙️ Jarvis (BR)</option>
+                <option value="en-GB-RyanNeural" className="bg-slate-900 text-cyan-300">🇬🇧 Jarvis (UK)</option>
                 <option value="pt-BR-FranciscaNeural" className="bg-slate-900 text-cyan-300">👩 F.R.I.D.A.Y.</option>
                 <option value="pt-BR-ThalitaMultilingualNeural" className="bg-slate-900 text-cyan-300">✨ Samantha</option>
               </>
@@ -486,7 +492,7 @@ export const VoiceAssistant: React.FC<VoiceAssistantProps> = ({
                           ? 'text-amber-400 animate-pulse'
                           : 'text-cyan-400 hover:text-cyan-300'
                       }`}
-                      title={isCurrentlySpeaking ? 'Interromper áudio' : 'Ouvir resposta com J.A.R.V.I.S.'}
+                      title={isCurrentlySpeaking ? 'Interromper áudio' : 'Ouvir resposta com Jarvis'}
                     >
                       <Volume2 className={`w-3 h-3 ${isCurrentlySpeaking ? 'animate-bounce' : ''}`} />
                       <span>

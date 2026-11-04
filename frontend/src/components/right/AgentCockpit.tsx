@@ -38,7 +38,7 @@ export const AgentCockpit: React.FC<AgentCockpitProps> = ({
         <div className="flex items-center gap-2">
           <Bot className="w-4 h-4 text-purple-400" />
           <h2 className="text-xs font-mono font-bold tracking-widest text-slate-300 uppercase">
-            J.A.R.V.I.S. HUD
+            Jarvis HUD
           </h2>
         </div>
 

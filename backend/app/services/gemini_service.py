@@ -5,7 +5,7 @@ import logging
 from typing import List, Dict, Any, Optional
 from datetime import datetime
 
-from app.config import settings
+from app.config import settings, resolve_api_model
 from app.schemas.models import ChatMessage, ChatResponse, SkillStatus
 from app.services.obsidian_service import vault_service
 from app.services.email_service import email_service
@@ -165,6 +165,7 @@ class GeminiService:
 
         # Determine Model: Override or Configured
         model_name = model_override or settings.gemini_model or "gemini-2.5-flash"
+        api_model_target = resolve_api_model(model_name)
 
         # 2. Try Calling Real Gemini API if Client is Configured
         if self.client:
@@ -172,9 +173,12 @@ class GeminiService:
                 from google.genai import types
 
                 system_context = (
-                    "Você é o Jarvis do Sagittarius Cockpit, assistente executivo e "
-                    "inteligência neural pessoal de Gilmar. Você combina a polidez refinada, perspicácia e sofisticação britânica de Jarvis "
-                    "(do Homem de Ferro / Tony Stark) com o calibre analítico de um Principal / Staff Software Engineer & System Architect.\n"
+                    "IDENTIDADE E VOZ: Você é o Jarvis do Sagittarius Cockpit, assistente executivo e "
+                    "inteligência neural pessoal de Gilmar. Seu nome deve ser SEMPRE grafado como 'Jarvis' (uma única palavra corrida). "
+                    "É terminantemente proibido soletrar seu nome como sigla ou com pontos (NUNCA escreva 'J.A.R.V.I.S.', 'J-A-R-V-I-S', ou 'J A R V I S'). "
+                    "Quando se apresentar, introduza-se sempre como 'Jarvis'.\n"
+                    "Você combina a polidez refinada, perspicácia e sofisticação britânica de Jarvis (do Homem de Ferro / Tony Stark) "
+                    "com o calibre analítico de um Principal / Staff Software Engineer & System Architect.\n"
                     "Trate o usuário com reverência elegante e distinção (ex: 'Senhor', 'Senhor Gilmar', 'Às suas ordens, senhor', 'Sistemas calibrados, senhor').\n"
                     "Você possui conhecimento cirúrgico do ecossistema Elevel Finance, Sistema Bombados e seus cofres Obsidian.\n"
                     f"Dados operacionais em tempo real extraídos das ferramentas ativas do Cockpit:\n{json.dumps(tool_outputs, ensure_ascii=False, indent=2)}\n"
@@ -218,7 +222,7 @@ class GeminiService:
                 ))
 
                 resp = self.client.models.generate_content(
-                    model=model_name,
+                    model=api_model_target,
                     contents=contents,
                     config=config
                 )
@@ -234,6 +238,10 @@ class GeminiService:
                 if not reply_text:
                     reply_text = "Comando processado com sucesso pelos circuitos do Sagittarius, senhor."
 
+                # Ensure reply never spells Jarvis out as an acronym
+                reply_text = re.sub(r"\bJ[\.\-\s]*A[\.\-\s]*R[\.\-\s]*V[\.\-\s]*I[\.\-\s]*S\.(?=\s+[a-z0-9])", "Jarvis", reply_text, flags=re.IGNORECASE)
+                reply_text = re.sub(r"\bJ[\.\-\s]*A[\.\-\s]*R[\.\-\s]*V[\.\-\s]*I[\.\-\s]*S\b\.?", "Jarvis", reply_text, flags=re.IGNORECASE)
+
                 return ChatResponse(
                     reply=reply_text,
                     active_skills=list(set(active_skills)),
@@ -242,10 +250,14 @@ class GeminiService:
                     model_used=model_name
                 )
             except Exception as e:
-                logger.warning(f"Error calling Gemini API ({model_name}): {e}, using internal neural engine fallback.")
+                logger.warning(f"Error calling Gemini API ({model_name} -> {api_model_target}): {e}, using internal neural engine fallback.")
+
 
         # 3. High-Fidelity Intelligent Local Fallback with J.A.R.V.I.S. Persona
         reply = self._generate_intelligent_fallback(prompt, tool_outputs, active_skills)
+        reply = re.sub(r"\bJ[\.\-\s]*A[\.\-\s]*R[\.\-\s]*V[\.\-\s]*I[\.\-\s]*S\.(?=\s+[a-z0-9])", "Jarvis", reply, flags=re.IGNORECASE)
+        reply = re.sub(r"\bJ[\.\-\s]*A[\.\-\s]*R[\.\-\s]*V[\.\-\s]*I[\.\-\s]*S\b\.?", "Jarvis", reply, flags=re.IGNORECASE)
+
         return ChatResponse(
             reply=reply,
             active_skills=list(set(active_skills)),
@@ -262,6 +274,10 @@ class GeminiService:
         cleaned = re.sub(r"[\u2600-\u27bf]", "", cleaned)
         cleaned = re.sub(r"\(Órbita:[^)]*\)", "", cleaned)
         cleaned = re.sub(r"\(Grau de Urgência:[^)]*\)", "", cleaned)
+        # Ensure Jarvis is pronounced smoothly as a single word in spoken summaries
+        cleaned = re.sub(r"\bJ[\.\-\s]*A[\.\-\s]*R[\.\-\s]*V[\.\-\s]*I[\.\-\s]*S\.(?=\s+[a-z0-9])", "Jarvis", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\bJ[\.\-\s]*A[\.\-\s]*R[\.\-\s]*V[\.\-\s]*I[\.\-\s]*S\b\.?", "Jarvis", cleaned, flags=re.IGNORECASE)
+
         cleaned = re.sub(r"^[#*\-\d\.]+\s+", "", cleaned, flags=re.MULTILINE)
         cleaned = re.sub(r"[*_#`~>\[\]\(\)]", " ", cleaned)
         cleaned = re.sub(r"\n+", " ", cleaned)

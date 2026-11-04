@@ -1,7 +1,7 @@
 import time
 import logging
 from fastapi import APIRouter
-from app.config import settings, AVAILABLE_MODELS, AVAILABLE_VOICES, update_env_file
+from app.config import settings, AVAILABLE_MODELS, AVAILABLE_VOICES, update_env_file, resolve_api_model
 from app.schemas.models import SystemStatusResponse, ConfigUpdateRequest, TestGeminiRequest, TestGeminiResponse
 from app.services.obsidian_service import vault_service
 from app.services.gemini_service import gemini_service
@@ -27,7 +27,7 @@ async def get_system_status():
 
 @router.post("", response_model=SystemStatusResponse)
 async def update_configuration(req: ConfigUpdateRequest):
-    """Updates runtime configuration such as Gemini API Key, Model, TTS voice, and Active Vault, persisting to .env."""
+    """Updates runtime configuration such as Gemini API Key, Model, TTS voice, and Active Vault, persisting key to .env."""
     if req.gemini_api_key is not None:
         settings.gemini_api_key = req.gemini_api_key.strip()
         gemini_service.refresh_key(settings.gemini_api_key)
@@ -62,21 +62,23 @@ async def test_gemini_connection(req: TestGeminiRequest):
         )
 
     target_model = req.model or settings.gemini_model or "gemini-2.5-flash"
+    resolved_model = resolve_api_model(target_model)
     try:
         start_t = time.perf_counter()
         from google import genai
         client = genai.Client(api_key=key)
         resp = client.models.generate_content(
-            model=target_model,
+            model=resolved_model,
             contents="Responda estritamente 'PONG'.",
         )
         latency = int((time.perf_counter() - start_t) * 1000)
         return TestGeminiResponse(
             success=True,
-            message=f"Conexão com a Google Gemini API validada com sucesso! Resposta em {latency}ms.",
+            message=f"Conexão com a Google Gemini API validada com sucesso! Resposta ({target_model}) em {latency}ms.",
             model=target_model,
             latency_ms=latency
         )
+
     except Exception as e:
         err = str(e)
         if "API_KEY_INVALID" in err or "API key not valid" in err:

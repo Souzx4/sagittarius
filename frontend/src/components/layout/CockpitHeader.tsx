@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { SystemStatus } from '../../types';
-import { Orbit, RefreshCw, Settings, HardDrive, Clock, Cpu } from 'lucide-react';
+import { Orbit, RefreshCw, Settings, HardDrive, Clock, Cpu, Sparkles, CheckCircle2 } from 'lucide-react';
 
 interface CockpitHeaderProps {
   status: SystemStatus | null;
@@ -70,7 +70,28 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
       </div>
 
       {/* Telemetry Status Items */}
-      <div className="flex items-center gap-4 text-xs">
+      <div className="flex items-center gap-3 text-xs">
+        {/* Prominent Gemini API Connection Trigger */}
+        {!status?.gemini_configured ? (
+          <button
+            onClick={onOpenSettings}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/25 via-purple-500/20 to-cyan-500/25 hover:from-amber-500/40 hover:to-cyan-500/40 border border-amber-400/60 hover:border-amber-300 text-amber-300 hover:text-white transition shadow-lg shadow-amber-500/10 cursor-pointer animate-pulse"
+            title="Conectar chave de API do Gemini no Cockpit"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <span className="font-bold text-[11px] tracking-wide">Conectar API do Gemini</span>
+          </button>
+        ) : (
+          <button
+            onClick={onOpenSettings}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30 hover:border-emerald-400 text-emerald-300 transition text-[11px] cursor-pointer"
+            title="Google Gemini API conectada e ativa"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="font-semibold hidden md:inline">Gemini Conectado</span>
+          </button>
+        )}
+
         {/* System Health */}
         <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-800">
           <span className="relative flex h-2 w-2">

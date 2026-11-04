@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { SystemStatus } from '../../types';
 import { api } from '../../services/api';
-import { Settings, X, Key, Cpu, Folder, Check, Volume2, Play } from 'lucide-react';
+import { Settings, X, Key, Cpu, Folder, Check, Volume2, Play, Sparkles, ExternalLink, ShieldCheck, AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 
 interface SettingsModalProps {
   status: SystemStatus | null;
@@ -22,14 +22,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onSave,
 }) => {
   const [apiKey, setApiKey] = useState('');
-  const [model, setModel] = useState(status?.gemini_model || 'gemini-2.5-flash');
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [model, setModel] = useState(status?.gemini_model || 'gemini-4-argon');
   const [voice, setVoice] = useState(status?.tts_voice || 'pt-BR-AntonioNeural');
   const [vaultPath, setVaultPath] = useState(status?.active_vault || '');
   const [isSaving, setIsSaving] = useState(false);
   const [isTestingVoice, setIsTestingVoice] = useState(false);
+  const [isTestingGemini, setIsTestingGemini] = useState(false);
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string; latency_ms?: number } | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   if (!isOpen) return null;
+
+  const handleTestGeminiKey = async () => {
+    setIsTestingGemini(true);
+    setTestResult(null);
+    try {
+      const res = await api.testGemini(apiKey ? apiKey.trim() : undefined, model);
+      setTestResult(res);
+    } catch (err: any) {
+      setTestResult({
+        success: false,
+        message: err?.message || 'Falha ao conectar com o serviço de validação do Gemini.',
+      });
+    } finally {
+      setIsTestingGemini(false);
+    }
+  };
 
   const handleTestVoice = async () => {
     setIsTestingVoice(true);
@@ -37,7 +56,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       const sampleText =
         voice.includes('en-GB')
           ? 'Operational systems calibrated, Mr. Stark. Ready for your instructions.'
-          : 'Sistemas calibrados, senhor. Todos os módulos J.A.R.V.I.S. estão operacionais.';
+          : 'Sistemas calibrados, senhor. Todos os módulos Jarvis estão operacionais.';
       const blob = await api.tts(sampleText, voice);
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
@@ -80,7 +99,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-150">
-      <div className="relative w-full max-w-lg bg-slate-900 border border-cyan-500/30 rounded-2xl p-6 shadow-2xl shadow-cyan-950/50 space-y-5 text-slate-100 max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-xl bg-slate-900 border border-cyan-500/30 rounded-2xl p-6 shadow-2xl shadow-cyan-950/50 space-y-5 text-slate-100 max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -91,7 +110,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-100">
                 Configurações do Sagittarius Cockpit
               </h3>
-              <p className="text-[11px] text-slate-400">Motor Gemini, Voz J.A.R.V.I.S. & Segundo Cérebro</p>
+              <p className="text-[11px] text-slate-400">Motor Gemini, Voz Jarvis & Segundo Cérebro</p>
             </div>
           </div>
 
@@ -104,25 +123,123 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          {/* Gemini API Key */}
-          <div className="space-y-1.5">
-            <label className="flex items-center gap-1.5 font-semibold text-slate-300">
-              <Key className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Google Gemini API Key</span>
-            </label>
-            <input
-              type="password"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder={status?.gemini_configured ? '•••••••••••••••••••••••• (Já configurada no backend)' : 'AIzaSy... (Insira sua chave)'}
-              className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-400"
-            />
-            <p className="text-[10px] text-slate-500">
-              {status?.gemini_configured
-                ? '✓ Chave ativa no backend. Digite apenas se desejar substituí-la.'
-                : 'Insira sua chave para habilitar o Gemini 4 Argon, 3.8 Flash ou 2.5 Pro via Google GenAI SDK.'}
-            </p>
+        <form onSubmit={handleSubmit} className="space-y-5 text-xs">
+          {/* Prominent Gemini API Connection Card */}
+          <div className="p-4 rounded-xl bg-slate-950/90 border border-cyan-500/30 space-y-3 shadow-inner">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-cyan-400 animate-pulse" />
+                <span className="text-xs font-bold uppercase tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-purple-300 to-amber-300">
+                  Conexão com a Google Gemini API
+                </span>
+              </div>
+
+              {status?.gemini_configured ? (
+                <span className="flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">
+                  <ShieldCheck className="w-3 h-3" />
+                  API Conectada (.env ativo)
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 text-[10px] font-mono font-bold text-amber-400 bg-amber-950/80 px-2 py-0.5 rounded border border-amber-800">
+                  <AlertCircle className="w-3 h-3" />
+                  API Pendente (Modo Local)
+                </span>
+              )}
+            </div>
+
+            {/* Step-by-Step Instructions */}
+            <div className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800/80 text-[11px] text-slate-300 space-y-1">
+              <p className="font-semibold text-slate-200">Como obter sua chave em 3 passos simples:</p>
+              <ol className="list-decimal list-inside space-y-0.5 text-slate-400">
+                <li>
+                  Acesse o{' '}
+                  <a
+                    href="https://aistudio.google.com/app/apikey"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-0.5 text-cyan-400 hover:text-cyan-300 underline font-medium"
+                  >
+                    Google AI Studio <ExternalLink className="w-2.5 h-2.5" />
+                  </a>{' '}
+                  e gere uma chave gratuita.
+                </li>
+                <li>Cole a chave no campo abaixo (inicia com <code className="text-cyan-300">AIzaSy...</code>).</li>
+                <li>Clique em <strong>Testar Conexão</strong> e depois em <strong>Salvar Alterações</strong> para gravá-la no <code className="text-cyan-300">.env</code>.</li>
+              </ol>
+            </div>
+
+            {/* Input & Test Button */}
+            <div className="space-y-1.5">
+              <label className="flex items-center justify-between font-semibold text-slate-300">
+                <span className="flex items-center gap-1.5">
+                  <Key className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>Google Gemini API Key</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowApiKey(!showApiKey)}
+                  className="text-[10px] text-slate-400 hover:text-slate-200 flex items-center gap-1 cursor-pointer"
+                >
+                  {showApiKey ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                  <span>{showApiKey ? 'Ocultar' : 'Exibir'}</span>
+                </button>
+              </label>
+
+              <div className="flex gap-2">
+                <input
+                  type={showApiKey ? 'text' : 'password'}
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder={
+                    status?.gemini_configured
+                      ? '•••••••••••••••••••••••• (Já salva no .env)'
+                      : 'AIzaSy... (Cole sua chave do Google AI Studio)'
+                  }
+                  className="flex-1 px-3 py-2 bg-slate-900 border border-slate-700/80 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-mono text-xs"
+                />
+
+                <button
+                  type="button"
+                  onClick={handleTestGeminiKey}
+                  disabled={isTestingGemini}
+                  className="px-3 py-2 rounded-xl bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-800 text-cyan-300 hover:text-cyan-200 font-bold transition flex items-center gap-1.5 cursor-pointer text-xs whitespace-nowrap"
+                  title="Testar ping em tempo real com a API do Gemini"
+                >
+                  {isTestingGemini ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Testando...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>Testar Conexão</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Test Result Feedback Alert */}
+              {testResult && (
+                <div
+                  className={`p-2 rounded-lg text-[11px] font-mono border flex items-start gap-1.5 animate-in fade-in ${
+                    testResult.success
+                      ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+                      : 'bg-rose-950/60 border-rose-500/40 text-rose-300'
+                  }`}
+                >
+                  {testResult.success ? (
+                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  )}
+                  <div>
+                    <span className="font-bold">{testResult.success ? 'Sucesso: ' : 'Falha: '}</span>
+                    <span>{testResult.message}</span>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Gemini Model Selector */}
@@ -166,12 +283,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </p>
           </div>
 
-          {/* J.A.R.V.I.S. Voice Persona Selector */}
+          {/* Jarvis Voice Persona Selector */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-1.5 font-semibold text-slate-300">
                 <Volume2 className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Voz Neural & Persona J.A.R.V.I.S. (Edge-TTS)</span>
+                <span>Voz Neural & Persona Jarvis (Edge-TTS)</span>
               </label>
               <button
                 type="button"
@@ -196,8 +313,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 ))
               ) : (
                 <>
-                  <option value="pt-BR-AntonioNeural">J.A.R.V.I.S. (Português Brasil - Dublador Clássico / Masculino Elegante)</option>
-                  <option value="en-GB-RyanNeural">J.A.R.V.I.S. Original (British English / Paul Bettany Style)</option>
+                  <option value="pt-BR-AntonioNeural">Jarvis (Português Brasil - Dublador Clássico / Masculino Elegante)</option>
+                  <option value="en-GB-RyanNeural">Jarvis Original (British English / Paul Bettany Style)</option>
                   <option value="pt-BR-FranciscaNeural">F.R.I.D.A.Y. (Português Brasil - Feminino Executivo)</option>
                   <option value="pt-BR-ThalitaMultilingualNeural">Samantha (Português Brasil - Conversacional Natural)</option>
                 </>
@@ -216,7 +333,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               value={vaultPath}
               onChange={(e) => setVaultPath(e.target.value)}
               placeholder="C:\Caminho\Para\Seu\Obsidian\Vault"
-              className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400"
+              className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400 font-mono text-xs"
             />
             {status?.available_vaults && status.available_vaults.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-1">
@@ -239,7 +356,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="flex items-center justify-between pt-3 border-t border-slate-800">
             {saveSuccess ? (
               <span className="flex items-center gap-1 text-emerald-400 font-semibold text-xs animate-in fade-in">
-                <Check className="w-4 h-4" /> Configurações atualizadas!
+                <Check className="w-4 h-4" /> Configurações salvas no .env e ativas!
               </span>
             ) : (
               <span />
@@ -258,7 +375,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 disabled={isSaving}
                 className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 font-bold text-slate-950 transition shadow-lg shadow-cyan-500/20 cursor-pointer"
               >
-                {isSaving ? 'Salvando...' : 'Salvar Alterações'}
+                {isSaving ? 'Salvando...' : 'Salvar Alterações (.env)'}
               </button>
             </div>
           </div>

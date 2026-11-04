@@ -28,7 +28,7 @@ class TTSService:
         clean_text = re.sub(r"\(Órbita:[^)]*\)", "", clean_text)
         clean_text = re.sub(r"\(Grau de Urgência:[^)]*\)", "", clean_text)
         # Ensure Jarvis is pronounced as a single unified word, never spelled out letter-by-letter
-        clean_text = re.sub(r"\bJ\.?\s*A\.?\s*R\.?\s*V\.?\s*I\.?\s*S\.?\b", "Jarvis", clean_text, flags=re.IGNORECASE)
+        clean_text = re.sub(r"\bJ[\.\-\s]*A[\.\-\s]*R[\.\-\s]*V[\.\-\s]*I[\.\-\s]*S\.?\b", "Jarvis", clean_text, flags=re.IGNORECASE)
         clean_text = re.sub(r"[*_#`~>\[\]\(\)]", " ", clean_text)
         clean_text = re.sub(r"\s+", " ", clean_text).strip()
 

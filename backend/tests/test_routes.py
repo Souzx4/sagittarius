@@ -1,4 +1,5 @@
 import pytest
+from pathlib import Path
 from fastapi.testclient import TestClient
 from app.main import app
 from app.services.obsidian_service import vault_service
@@ -112,6 +113,8 @@ def test_ai_endpoints():
     assert len(res_tts.content) > 1000
 
 def test_config_endpoints():
+    from app.config import settings
+    settings.gemini_model = "gemini-4-argon"
     res = client.get("/api/config")
     assert res.status_code == 200
     cfg = res.json()
@@ -154,7 +157,8 @@ def test_extract_spoken_summary_edge_cases():
     assert "🌌" not in result
     assert "**" not in result
     assert "(Órbita:" not in result
-    assert "Diagnóstico J.A.R.V.I.S." in result
+    assert "Diagnóstico Jarvis" in result
+    assert "J.A.R.V.I.S." not in result
 
     # Long text cuts cleanly at sentence boundaries
     long_text = "Primeira frase curta. Segunda frase completa e clara. " + ("Terceira frase muito longa e detalhada. " * 20)
@@ -195,13 +199,40 @@ def test_test_gemini_endpoint_validation():
     assert data_inv["success"] is False
     assert "inválida" in data_inv["message"] or "Erro ao conectar" in data_inv["message"]
 
-def test_env_persistence():
+def test_env_persistence(tmp_path):
     from app.config import update_env_file
-    import os
-    update_env_file("TEST_KEY_SAGITTARIUS", "test_value_123")
-    # Verify .env file in backend was written or updated
-    env_file = Path(__file__).resolve().parent.parent / ".env"
-    assert env_file.exists()
-    content = env_file.read_text(encoding="utf-8")
+    test_env = tmp_path / ".env"
+    test_env.write_text("INITIAL_VAR=hello\n", encoding="utf-8")
+    update_env_file("TEST_KEY_SAGITTARIUS", "test_value_123", custom_paths=[test_env])
+    content = test_env.read_text(encoding="utf-8")
+    assert "INITIAL_VAR=hello" in content
     assert "TEST_KEY_SAGITTARIUS=test_value_123" in content
+
+def test_resolve_api_model():
+    from app.config import resolve_api_model
+    assert resolve_api_model("gemini-4-argon") == "gemini-2.5-pro"
+    assert resolve_api_model("gemini-3.8-flash") == "gemini-2.5-flash"
+    assert resolve_api_model("gemini-3.1-pro-preview") == "gemini-2.5-pro"
+    assert resolve_api_model("gemini-2.5-flash") == "gemini-2.5-flash"
+    assert resolve_api_model("gemini-2.5-pro") == "gemini-2.5-pro"
+    assert resolve_api_model(None) == "gemini-2.5-flash"
+
+@pytest.mark.anyio
+async def test_jarvis_name_sanitization_comprehensive():
+    from app.services.gemini_service import gemini_service
+    # Test fallback introduces itself as Jarvis
+    resp = await gemini_service.generate_response(prompt="quem é você?", history=[], voice_mode=True)
+    assert "Eu sou o Jarvis" in resp.reply
+    assert "J.A.R.V.I.S." not in resp.reply
+    assert "J.A.R.V.I.S." not in resp.audio_text
+    assert "Jarvis" in resp.audio_text
+
+    # Test spoken summary sanitizes diverse acronym variations
+    res1 = gemini_service._extract_spoken_summary("Olá, sou o J-A-R-V-I-S.")
+    assert "Jarvis" in res1
+    assert "J-A-R-V-I-S" not in res1
+    assert gemini_service._extract_spoken_summary("Status do J. A. R. V. I. S. operacional.") == "Status do Jarvis operacional."
+
+
+
 

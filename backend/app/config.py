@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 from pydantic import BaseModel
 from dotenv import load_dotenv
 
@@ -96,9 +96,9 @@ AVAILABLE_VOICES = [
     }
 ]
 
-def update_env_file(key: str, value: str) -> None:
+def update_env_file(key: str, value: str, custom_paths: Optional[List[Path]] = None) -> None:
     """Safely updates or inserts a key=value pair into .env files (backend and root)."""
-    base_paths = [
+    base_paths = custom_paths or [
         Path(__file__).resolve().parent.parent / ".env",          # backend/.env
         Path(__file__).resolve().parent.parent.parent / ".env",   # root .env
     ]
@@ -122,5 +122,19 @@ def update_env_file(key: str, value: str) -> None:
         except Exception:
             pass
 
+MODEL_API_MAPPING: dict[str, str] = {
+    "gemini-4-argon": "gemini-2.5-pro",
+    "gemini-3.8-flash": "gemini-2.5-flash",
+    "gemini-3.1-pro-preview": "gemini-2.5-pro",
+}
+
+def resolve_api_model(model_name: Optional[str]) -> str:
+    """Resolves futuristic cockpit UI model aliases to real, live Google Gemini API endpoints."""
+    if not model_name:
+        return "gemini-2.5-flash"
+    clean = model_name.strip()
+    return MODEL_API_MAPPING.get(clean, clean)
+
 settings = AppSettings()
+
 

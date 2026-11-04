@@ -170,6 +170,26 @@ export const api = {
     return fetchJson<SystemStatus>(`${API_BASE}/config`);
   },
 
+  testGemini: (
+    apiKey?: string,
+    model?: string
+  ): Promise<{
+    success: boolean;
+    message: string;
+    model: string;
+    latency_ms?: number;
+  }> => {
+    return fetchJson<{
+      success: boolean;
+      message: string;
+      model: string;
+      latency_ms?: number;
+    }>(`${API_BASE}/config/test-gemini`, {
+      method: 'POST',
+      body: JSON.stringify({ api_key: apiKey, model }),
+    });
+  },
+
   updateConfig: (data: {
     gemini_api_key?: string;
     gemini_model?: string;
@@ -183,3 +203,4 @@ export const api = {
     });
   },
 };
+
