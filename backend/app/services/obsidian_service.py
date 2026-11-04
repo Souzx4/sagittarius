@@ -25,13 +25,13 @@ CLUSTER_RULES = {
 }
 
 CLUSTER_ORBIT_LEVELS = {
-    "AI & Agents": 4.5,
-    "Finance": 7.0,
-    "Security": 9.5,
-    "Architecture": 12.0,
-    "Infrastructure": 14.5,
-    "System": 17.0,
-    "General": 19.5,
+    "AI & Agents": 8.0,
+    "Finance": 14.0,
+    "Security": 20.0,
+    "Architecture": 26.0,
+    "Infrastructure": 32.0,
+    "System": 38.0,
+    "General": 44.0,
 }
 
 class ObsidianVaultService:
@@ -317,51 +317,62 @@ class ObsidianVaultService:
         edges: List[GraphEdge] = []
         clusters_found = set()
 
-        for idx, (nid, d) in enumerate(self._notes_cache.items()):
-            cluster = d["cluster"]
-            clusters_found.add(cluster)
+        # Group notes by cluster to assign distinct sub-orbits and evenly distributed angular phases
+        cluster_notes: Dict[str, List[tuple]] = {}
+        for nid, d in self._notes_cache.items():
+            cl = d["cluster"]
+            clusters_found.add(cl)
+            if cl not in cluster_notes:
+                cluster_notes[cl] = []
+            cluster_notes[cl].append((nid, d))
 
-            base_radius = CLUSTER_ORBIT_LEVELS.get(cluster, 18.0)
-            
-            # Use deterministic hash of note id for jitter to create natural orbital accretion rings
-            h = int(hashlib.md5(nid.encode('utf-8')).hexdigest()[:6], 16)
-            radius_jitter = ((h % 100) / 100.0 - 0.5) * 1.8
-            orbit_radius = round(max(3.0, base_radius + radius_jitter), 2)
+        for cluster, note_list in cluster_notes.items():
+            base_radius = CLUSTER_ORBIT_LEVELS.get(cluster, 40.0)
+            count = len(note_list)
+            angle_step = (2 * math.pi) / max(1, count)
 
-            # Keplerian orbital angular velocity: omega proportional to 1 / (r^(1.5))
-            orbit_speed = round(1.2 / math.sqrt(orbit_radius), 3)
+            for i, (nid, d) in enumerate(note_list):
+                h = int(hashlib.md5(nid.encode('utf-8')).hexdigest()[:6], 16)
+                # Stagger distinct sub-orbital lanes within the cluster so planets never share exact tracks
+                lane_offset = ((i % 5) - 2) * 1.0 + ((h % 50) / 100.0 - 0.25) * 0.8
+                orbit_radius = round(max(5.0, base_radius + lane_offset), 2)
 
-            # Slight inclination to produce a disc with depth
-            inclination = round(((h % 70) / 70.0 - 0.5) * 0.35, 3)
-            initial_phase = round(((h % 360) / 360.0) * 2 * math.pi, 3)
+                # Keplerian orbital angular velocity: omega proportional to 1 / (r^(1.5))
+                orbit_speed = round(1.2 / math.sqrt(orbit_radius), 3)
 
-            # Size proportional to importance / connections
-            size = round(1.0 + min(2.5, d["backlinks_count"] * 0.4 + (d["word_count"] / 1000.0) * 0.2), 2)
+                # Disc inclination with gentle cosmic depth
+                inclination = round(((h % 70) / 70.0 - 0.5) * 0.30, 3)
 
-            nodes.append(GraphNode(
-                id=nid,
-                title=d["title"],
-                cluster=cluster,
-                tags=d["tags"],
-                size=size,
-                orbit_radius=orbit_radius,
-                orbit_speed=orbit_speed,
-                orbit_inclination=inclination,
-                initial_phase=initial_phase,
-                backlinks_count=d["backlinks_count"]
-            ))
+                # Evenly spaced angular phase around the galactic ring
+                initial_phase = round((i * angle_step + ((h % 40) / 100.0) * angle_step) % (2 * math.pi), 3)
 
-            # Build edges (avoid duplicate edges between same pair)
-            seen_targets = set()
-            for target_title in d["outbound_links"]:
-                target_id = self._normalize_id(target_title)
-                if target_id in self._notes_cache and target_id != nid and target_id not in seen_targets:
-                    seen_targets.add(target_id)
-                    edges.append(GraphEdge(
-                        source=nid,
-                        target=target_id,
-                        weight=1.0
-                    ))
+                # Planet size proportional to importance and connections
+                size = round(0.9 + min(2.2, d["backlinks_count"] * 0.35 + (d["word_count"] / 1200.0) * 0.2), 2)
+
+                nodes.append(GraphNode(
+                    id=nid,
+                    title=d["title"],
+                    cluster=cluster,
+                    tags=d["tags"],
+                    size=size,
+                    orbit_radius=orbit_radius,
+                    orbit_speed=orbit_speed,
+                    orbit_inclination=inclination,
+                    initial_phase=initial_phase,
+                    backlinks_count=d["backlinks_count"]
+                ))
+
+                # Build edges (avoid duplicate edges between same pair)
+                seen_targets = set()
+                for target_title in d["outbound_links"]:
+                    target_id = self._normalize_id(target_title)
+                    if target_id in self._notes_cache and target_id != nid and target_id not in seen_targets:
+                        seen_targets.add(target_id)
+                        edges.append(GraphEdge(
+                            source=nid,
+                            target=target_id,
+                            weight=1.0
+                        ))
 
         return GraphResponse(
             nodes=nodes,

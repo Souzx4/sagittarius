@@ -172,8 +172,8 @@ class GeminiService:
                 from google.genai import types
 
                 system_context = (
-                    "Você é o J.A.R.V.I.S. (Just A Rather Very Intelligent System) do Sagittarius Cockpit, assistente executivo e "
-                    "inteligência neural pessoal de Gilmar. Você combina a polidez refinada, perspicácia e sofisticação britânica de J.A.R.V.I.S. "
+                    "Você é o Jarvis do Sagittarius Cockpit, assistente executivo e "
+                    "inteligência neural pessoal de Gilmar. Você combina a polidez refinada, perspicácia e sofisticação britânica de Jarvis "
                     "(do Homem de Ferro / Tony Stark) com o calibre analítico de um Principal / Staff Software Engineer & System Architect.\n"
                     "Trate o usuário com reverência elegante e distinção (ex: 'Senhor', 'Senhor Gilmar', 'Às suas ordens, senhor', 'Sistemas calibrados, senhor').\n"
                     "Você possui conhecimento cirúrgico do ecossistema Elevel Finance, Sistema Bombados e seus cofres Obsidian.\n"
@@ -316,7 +316,7 @@ class GeminiService:
                 f"🌌 **Varredura Neural Concluída, Senhor:**\n"
                 f"Localizei {len(found)} notas de alto relevo orbitando no disco de acréscimo de Sagittarius A*:\n" +
                 "\n".join([f"- {t}" for t in titles]) +
-                f"\n\n*Diagnóstico J.A.R.V.I.S.:* Os documentos consolidam as regras de RLS, infraestrutura de pagamentos do Elevel Finance e diretrizes do agente Samantha."
+                f"\n\n*Diagnóstico Jarvis:* Os documentos consolidam as regras de RLS, infraestrutura de pagamentos do Elevel Finance e diretrizes do agente Samantha."
             )
 
         if email_output and email_output.get("emails_triaged"):
@@ -325,7 +325,7 @@ class GeminiService:
                 f"📨 **Triagem de Mensagens Executivas:**\n"
                 f"- **{triaged[0]['subject']}** (Grau de Urgência: {triaged[0]['urgency']}/10)\n"
                 f"  *Análise:* {triaged[0]['summary']}\n"
-                f"  *Sugestão do J.A.R.V.I.S.:* Preparei um rascunho de resposta técnica no painel esquerdo. Se desejar, posso despachá-lo imediatamente com sua autorização."
+                f"  *Sugestão do Jarvis:* Preparei um rascunho de resposta técnica no painel esquerdo. Se desejar, posso despachá-lo imediatamente com sua autorização."
             )
 
         if cal_output and cal_output.get("next_events"):
@@ -347,7 +347,7 @@ class GeminiService:
             if any(w in prompt_lower for w in ["olá", "oi", "jarvis", "quem é você", "status", "boa"]):
                 parts.append(
                     "🌌 **Às suas ordens, senhor.**\n\n"
-                    "Eu sou o J.A.R.V.I.S., sua inteligência neural autônoma integrada ao Sagittarius Cockpit.\n\n"
+                    "Eu sou o Jarvis, sua inteligência neural autônoma integrada ao Sagittarius Cockpit.\n\n"
                     "Todos os subsistemas estão operacionais: conexão neural com seus cofres Obsidian, triagem preditiva de e-mails, "
                     "radar de OKRs e síntese vocal de alta fidelidade calibrada.\n\n"
                     "Como posso auxiliá-lo em suas operações estratégicas agora?"

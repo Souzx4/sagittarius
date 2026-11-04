@@ -171,3 +171,37 @@ async def test_tts_all_supported_voices():
         audio = await tts_service.synthesize(text="Sistemas operacionais verificados.", voice=v)
         assert isinstance(audio, bytes)
         assert len(audio) > 1000
+
+@pytest.mark.anyio
+async def test_tts_jarvis_speech_sanitization():
+    from app.services.tts_service import tts_service
+    # Test that J.A.R.V.I.S. is synthesized without errors or spelling
+    audio = await tts_service.synthesize(text="Meu nome é J.A.R.V.I.S., ao seu dispor.", voice="pt-BR-AntonioNeural")
+    assert isinstance(audio, bytes)
+    assert len(audio) > 1000
+
+def test_test_gemini_endpoint_validation():
+    # Calling test-gemini without any key
+    res = client.post("/api/config/test-gemini", json={})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["success"] is False
+    assert "Nenhuma chave" in data["message"]
+
+    # Calling with a dummy invalid key
+    res_invalid = client.post("/api/config/test-gemini", json={"api_key": "invalid_test_key_12345"})
+    assert res_invalid.status_code == 200
+    data_inv = res_invalid.json()
+    assert data_inv["success"] is False
+    assert "inválida" in data_inv["message"] or "Erro ao conectar" in data_inv["message"]
+
+def test_env_persistence():
+    from app.config import update_env_file
+    import os
+    update_env_file("TEST_KEY_SAGITTARIUS", "test_value_123")
+    # Verify .env file in backend was written or updated
+    env_file = Path(__file__).resolve().parent.parent / ".env"
+    assert env_file.exists()
+    content = env_file.read_text(encoding="utf-8")
+    assert "TEST_KEY_SAGITTARIUS=test_value_123" in content
+
