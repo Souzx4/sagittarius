@@ -58,8 +58,8 @@ SKILLS: List[SkillStatus] = [
     ),
     SkillStatus(
         id="voice_synthesis_engine",
-        name="J.A.R.V.I.S. Vocal Synth",
-        description="Motor neural de voz J.A.R.V.I.S. em alta fidelidade (Edge-TTS) e resposta auditiva",
+        name="Jarvis Vocal Synth",
+        description="Motor neural de voz Jarvis em alta fidelidade (Edge-TTS) e resposta auditiva",
         icon="Volume2",
         category="Interface",
         state="idle"
