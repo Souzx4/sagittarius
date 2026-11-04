@@ -68,17 +68,17 @@ AVAILABLE_MODELS = [
 AVAILABLE_VOICES = [
     {
         "id": "pt-BR-AntonioNeural",
-        "name": "J.A.R.V.I.S. (Português Brasil)",
+        "name": "Jarvis (Português Brasil)",
         "accent": "pt-BR",
         "gender": "male",
-        "description": "Voz clássica dublada de J.A.R.V.I.S.: profunda, elegante, calma e respeitosa."
+        "description": "Voz clássica dublada de Jarvis: profunda, elegante, calma e respeitosa."
     },
     {
         "id": "en-GB-RyanNeural",
-        "name": "J.A.R.V.I.S. (Original British)",
+        "name": "Jarvis (Original British)",
         "accent": "en-GB",
         "gender": "male",
-        "description": "Voz britânica autêntica no estilo Paul Bettany (MCU J.A.R.V.I.S.)."
+        "description": "Voz britânica autêntica no estilo Paul Bettany (MCU Jarvis)."
     },
     {
         "id": "pt-BR-FranciscaNeural",
@@ -96,4 +96,31 @@ AVAILABLE_VOICES = [
     }
 ]
 
+def update_env_file(key: str, value: str) -> None:
+    """Safely updates or inserts a key=value pair into .env files (backend and root)."""
+    base_paths = [
+        Path(__file__).resolve().parent.parent / ".env",          # backend/.env
+        Path(__file__).resolve().parent.parent.parent / ".env",   # root .env
+    ]
+    for env_path in base_paths:
+        try:
+            lines = []
+            key_found = False
+            if env_path.exists():
+                with open(env_path, "r", encoding="utf-8") as f:
+                    for line in f:
+                        stripped = line.strip()
+                        if stripped.startswith(f"{key}=") or stripped.startswith(f"{key} ="):
+                            lines.append(f"{key}={value}\n")
+                            key_found = True
+                        else:
+                            lines.append(line)
+            if not key_found:
+                lines.append(f"{key}={value}\n")
+            with open(env_path, "w", encoding="utf-8") as f:
+                f.writelines(lines)
+        except Exception:
+            pass
+
 settings = AppSettings()
+

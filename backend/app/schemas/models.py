@@ -167,3 +167,14 @@ class SystemStatusResponse(BaseModel):
     total_notes_indexed: int
     available_models: List[Dict[str, Any]] = Field(default_factory=list)
     available_voices: List[Dict[str, Any]] = Field(default_factory=list)
+
+class TestGeminiRequest(BaseModel):
+    api_key: Optional[str] = None
+    model: Optional[str] = None
+
+class TestGeminiResponse(BaseModel):
+    success: bool
+    message: str
+    model: str
+    latency_ms: Optional[int] = None
+
