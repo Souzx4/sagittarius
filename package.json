@@ -1,0 +1,12 @@
+{
+  "name": "sagittarius-cockpit",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:frontend": "cd frontend && pnpm dev",
+    "dev:backend": "cd backend && python run.py",
+    "test:backend": "cd backend && python -m pytest tests/ -v",
+    "build:frontend": "cd frontend && pnpm run build",
+    "start": "python start.py"
+  }
+}
